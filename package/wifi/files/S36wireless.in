@@ -2,6 +2,7 @@
 # shellcheck disable=SC2018,SC2019,SC2034,SC2086,SC2154,SC2295,SC2317,SC3026,SC3043
 
 IFACE=wlan0
+MESH_IFACE=mesh0
 EXPECTED_WLAN_MODULE="@WLAN_MODULE@"
 WLAN_MODULE_NAME="@WLAN_MODULE_NAME@"
 WLAN_MODULE_OPTS="@WLAN_MODULE_OPTS@"
@@ -418,12 +419,70 @@ start() {
 
 	set_mac_if_needed
 	# play /usr/share/sounds/wificonnected.opus
+
+	# Optional: create 802.11s mesh interface
+	local mesh_enable mesh_ssid mesh_pass mesh_hwmp
+	mesh_enable=$(jct "$WLAN_CONFIG_JSON" get wlan.mesh.enabled 2>/dev/null)
+	if [ "true" = "$mesh_enable" ]; then
+		echo "Creating 802.11s mesh interface $MESH_IFACE"
+		iw dev "$IFACE" interface add "$MESH_IFACE" type mesh 2>/dev/null || true
+		if ip link show dev "$MESH_IFACE" >/dev/null 2>&1; then
+			mesh_ssid=$(jct "$WLAN_CONFIG_JSON" get wlan.mesh.ssid 2>/dev/null)
+			mesh_pass=$(jct "$WLAN_CONFIG_JSON" get wlan.mesh.password 2>/dev/null)
+			mesh_hwmp=$(jct "$WLAN_CONFIG_JSON" get wlan.mesh.hwmp 2>/dev/null)
+			
+			# Build mesh config
+			MESH_CONF="/tmp/wpa_supplicant_mesh.conf"
+			cat > "$MESH_CONF" <<-EOF
+			ctrl_interface=/var/run/wpa_supplicant
+			ctrl_interface_group=0
+			update_config=1
+			
+			network={
+				ssid="${mesh_ssid:-thingino-mesh}"
+				mode=5
+				key_mgmt=SAE
+				sae_password="${mesh_pass:-your-mesh-password}"
+				mesh_basic_rates="60 90 120 180 240 360 480 540"
+				mesh_power_mode=active
+			}
+			EOF
+			
+			if [ -n "$mesh_hwmp" ]; then
+				echo "mesh_hwmp=$mesh_hwmp" >> "$MESH_CONF"
+			fi
+			
+			echo "Starting wpa_supplicant on $MESH_IFACE for mesh"
+			wpa_supplicant -B -i "$MESH_IFACE" -c "$MESH_CONF" -D nl80211 -P /var/run/wpa_supplicant_mesh.pid || true
+			
+			# Bring up mesh interface
+			ip link set dev "$MESH_IFACE" up || true
+			
+			# Configure IP if static
+			local mesh_ip
+			mesh_ip=$(jct "$WLAN_CONFIG_JSON" get wlan.mesh.ip 2>/dev/null)
+			if [ -n "$mesh_ip" ]; then
+				ip addr add "$mesh_ip" dev "$MESH_IFACE" || true
+			else
+				# Try DHCP
+				udhcpc -i "$MESH_IFACE" -b -p /var/run/udhcpc_mesh.pid -q || true
+			fi
+		fi
+	fi
 }
 
 stop() {
 	echo -c 15 "Stopping wireless interface"
 
 	ifdown $IFACE
+	# Stop mesh if running
+	if [ -f /var/run/wpa_supplicant_mesh.pid ]; then
+		kill $(cat /var/run/wpa_supplicant_mesh.pid) 2>/dev/null || true
+	fi
+	if [ -f /var/run/udhcpc_mesh.pid ]; then
+		kill $(cat /var/run/udhcpc_mesh.pid) 2>/dev/null || true
+	fi
+	iw dev $MESH_IFACE del 2>/dev/null || true
 	# play /usr/share/sounds/wifidisconnected.opus
 }
 

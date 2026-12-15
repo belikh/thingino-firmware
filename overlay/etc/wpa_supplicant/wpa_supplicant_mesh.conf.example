@@ -1,0 +1,52 @@
+# 802.11s Mesh wpa_supplicant Configuration
+# Copy to /etc/wpa_supplicant/wpa_supplicant_mesh.conf and customize
+# Run: wpa_supplicant -B -i mesh0 -c /etc/wpa_supplicant/wpa_supplicant_mesh.conf -D nl80211
+
+ctrl_interface=/var/run/wpa_supplicant
+ctrl_interface_group=0
+update_config=1
+
+# Mesh network configuration
+network={
+	# Mesh ID (SSID equivalent for mesh)
+	ssid="thingino-mesh"
+	
+	# Mesh mode
+	mode=5
+	
+	# Mesh security - SAE (WPA3) recommended
+	key_mgmt=SAE
+	sae_password="your-mesh-password"
+	
+	# Or use PSK (WPA2)
+	# key_mgmt=WPA-PSK
+	# psk="your-mesh-password"
+	
+	# Or open mesh (no encryption - not recommended)
+	# key_mgmt=NONE
+	
+	# Mesh protocol settings
+	mesh_basic_rates="60 90 120 180 240 360 480 540"
+	mesh_max_retries=3
+	mesh_retry_timeout=100
+	mesh_confirm_timeout=100
+	mesh_holding_timeout=100
+	
+	# Power management
+	mesh_power_mode=active
+}
+
+# Additional mesh parameters (can also be set via iw)
+# mesh_fwding=1
+# mesh_sync_offset_max_neigh=100
+# mesh_hwmp_max_preq_retries=3
+# mesh_path_refresh_time=60000
+# mesh_min_discovery_timeout=100
+# mesh_hwmp_active_path_timeout=5000
+# mesh_hwmp_preq_min_interval=10
+# mesh_hwmp_net_dia_traversal_time=100
+# mesh_hwmp_root_mode=ROOT_NON_ROOT
+# mesh_hwmp_rann_interval=10000
+# mesh_gate_announcements=1
+# mesh_sync_method=1
+# mesh_gate_interval=5000

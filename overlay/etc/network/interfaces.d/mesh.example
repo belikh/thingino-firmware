@@ -1,0 +1,22 @@
+# 802.11s Mesh Network Interface Configuration
+# Copy this file to /etc/network/interfaces.d/mesh and customize
+# Requires: CONFIG_MAC80211_ATBM_MESH=y in atbm6031 driver config
+
+# Mesh interface (created by iw dev wlan0 interface add mesh0 type mesh)
+auto mesh0
+iface mesh0 inet dhcp
+	# Mesh parameters - set via wpa_supplicant mesh config
+	# Pre-up: create mesh interface and start wpa_supplicant
+	pre-up iw dev wlan0 interface add mesh0 type mesh || true
+	pre-up wpa_supplicant -B -i mesh0 -c /etc/wpa_supplicant/wpa_supplicant_mesh.conf -D nl80211 || true
+	post-down kill $(cat /var/run/wpa_supplicant_mesh.pid 2>/dev/null) 2>/dev/null || true
+	post-down iw dev mesh0 del || true
+
+# Alternative: static IP for mesh backbone
+# iface mesh0 inet static
+# 	address 10.0.0.1
+# 	netmask 255.255.255.0
+# 	pre-up iw dev wlan0 interface add mesh0 type mesh || true
+# 	pre-up wpa_supplicant -B -i mesh0 -c /etc/wpa_supplicant/wpa_supplicant_mesh.conf -D nl80211 || true
+# 	post-down kill $(cat /var/run/wpa_supplicant_mesh.pid 2>/dev/null) 2>/dev/null || true
+# 	post-down iw dev mesh0 del || true

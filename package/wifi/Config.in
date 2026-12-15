@@ -19,6 +19,8 @@ menuconfig BR2_PACKAGE_WIFI
 
 if BR2_PACKAGE_WIFI
 
+source "$BR2_EXTERNAL_THINGINO_PATH/package/iw/Config.in"
+
 config BR2_PACKAGE_WIFI_SDIO_SHARED_GMAC
 	bool "Use SDIO Wi-Fi together with GMAC"
 	help

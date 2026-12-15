@@ -15,5 +15,14 @@
     },
     "speaker": 63,
     "wlan": 57
+  },
+  "wlan": {
+    "mesh": {
+      "enabled": false,
+      "ssid": "thingino-mesh",
+      "password": "your-mesh-password",
+      "ip": "",
+      "hwmp": ""
+    }
   }
 }

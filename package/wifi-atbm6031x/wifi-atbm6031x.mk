@@ -1,7 +1,7 @@
 WIFI_ATBM6031X_SITE_METHOD = git
-WIFI_ATBM6031X_SITE = https://github.com/gtxaspec/atbm-wifi
+WIFI_ATBM6031X_SITE = https://github.com/belikh/atbm-wifi
 WIFI_ATBM6031X_SITE_BRANCH = master
-WIFI_ATBM6031X_VERSION = f9af3cdab1e9034c4df275d9aad4fd1cf84a782b
+WIFI_ATBM6031X_VERSION = 5729b369220da0ef3d39853630359118b49b6645
 
 WIFI_ATBM6031X_LICENSE = GPL-2.0
 
@@ -33,6 +33,8 @@ define WIFI_ATBM6031X_COPY_CONFIG
 	$(INSTALL) -D -m 0644 $(@D)/configs/atbm6031x.config \
 		$(@D)/.config
 	$(SED) 's/^# CONFIG_ATBM_FUNC_P2P_ENABLE is not set/CONFIG_ATBM_FUNC_P2P_ENABLE=y/' \
+		$(@D)/.config
+	$(SED) 's/^# CONFIG_MAC80211_ATBM_MESH is not set/CONFIG_MAC80211_ATBM_MESH=y/' \
 		$(@D)/.config
 endef
 
